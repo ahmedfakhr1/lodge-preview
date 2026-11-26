@@ -293,3 +293,4 @@ body.menu-page .m-close .say{font-size:clamp(34px,4.6vw,64px)}
 /* steady */
 .js .rv,.js .fade,html.js .rv:not(.in),.js .rv.in,.js .fade.in{opacity:1!important;transition:none!important;animation:none!important;transform:none!important}
 :root{--bar:48px}.bar-a{flex-direction:row;gap:7px;font-size:12px}.bar-a svg{width:17px;height:17px}.bar .bar-block{--bs:26px;margin-top:0;padding:0;background:none;border-radius:0;display:flex;flex-direction:row;align-items:center;gap:7px}.bar .bar-block .block-sq{border-radius:6px}.bar .bar-block .block-l{font-size:12px}
+.bar .bar-block{min-height:48px}
