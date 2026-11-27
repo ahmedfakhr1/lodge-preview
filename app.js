@@ -73,8 +73,9 @@
   } else { d.body.classList.remove('at-hero'); }
 
   /* ---------- bottom bar and floating block ---------- */
-  var bar = $('#bar'), fab = $('#fab'), over = { footer: false, plan: false };
-  function barState() { if (bar) bar.classList.toggle('hide', over.footer || over.plan || scrolledDown); }
+  var bar = $('#bar'), fab = $('#fab'), over = { footer: false, plan: false, block: false };
+  function barState() { if (bar) bar.classList.toggle('hide', over.footer || over.plan || over.block || scrolledDown); }
+  function fabState() { if (fab) fab.classList.toggle('gone', over.footer || over.block); }
   var lastY = window.scrollY, scrolledDown = false, ticking = false;
   window.addEventListener('scroll', function () {
     if (ticking) return;
@@ -90,10 +91,12 @@
     var foot = $('#footer'), plan = $('#plan');
     if (foot) new IntersectionObserver(function (es) {
       over.footer = es[0].isIntersecting;
-      if (fab) fab.classList.toggle('gone', over.footer);
-      barState();
+      fabState(); barState();
     }, { threshold: 0 }).observe(foot);
     if (plan) new IntersectionObserver(function (es) { over.plan = es[0].isIntersecting; barState(); }, { threshold: 0, rootMargin: '0px 0px -25% 0px' }).observe(plan);
+    /* the large block is the one menu action in its own moment: the floating block and the bar step aside while it is on screen */
+    var big = $('.block-lg');
+    if (big) new IntersectionObserver(function (es) { over.block = es[0].isIntersecting; fabState(); barState(); }, { threshold: 0, rootMargin: '-8% 0px -8% 0px' }).observe(big);
   }
 
   /* ---------- one gentle fade per section ---------- */
@@ -163,10 +166,28 @@
     form.addEventListener('input', update);
     form.addEventListener('change', update);
     form.addEventListener('submit', function (e) { e.preventDefault(); });
+    var LBL = { 'pf-name': 'your name', 'pf-date': 'a date', 'pf-time': 'a time' };
+    var req = [nameI, dateI, timeI];
+    function mark(f, on) {
+      if (on) { f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', 'pf-error'); }
+      else { f.removeAttribute('aria-invalid'); f.removeAttribute('aria-describedby'); }
+    }
+    function settle() {
+      if (!req.some(function (f) { return f.getAttribute('aria-invalid'); })) err.hidden = true;
+    }
+    req.forEach(function (f) {
+      var fix = function () { if (f.value.trim()) { mark(f, false); settle(); } };
+      f.addEventListener('input', fix); f.addEventListener('change', fix);
+    });
     send.addEventListener('click', function (e) {
       update();
-      var missing = !nameI.value.trim() ? nameI : (!dateI.value ? dateI : (!timeI.value ? timeI : null));
-      if (missing) { e.preventDefault(); err.hidden = false; missing.focus(); } else { err.hidden = true; }
+      var empty = req.filter(function (f) { return !f.value.trim(); });
+      req.forEach(function (f) { mark(f, empty.indexOf(f) > -1); });
+      if (!empty.length) { err.hidden = true; return; }
+      e.preventDefault();
+      var list = empty.map(function (f) { return LBL[f.id]; });
+      err.textContent = 'Add ' + (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0]) + ' first.';
+      err.hidden = false; empty[0].focus();
     });
     update();
   }
